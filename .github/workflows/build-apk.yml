@@ -23,31 +23,43 @@ jobs:
           java-version: "21"
           java-package: "jdk"
 
+      - name: Kunci JDK 21 di Environment
+        run: |
+          JAVA_21_HOME=$(find /usr/lib/jvm /opt/hostedtoolcache -maxdepth 3 -type d -name "*21*" 2>/dev/null | head -n 1)
+          if [ -z "$JAVA_21_HOME" ]; then
+            JAVA_21_HOME="${{ steps.setup-java.outputs.path }}"
+          fi
+          echo "JAVA_21_HOME=$JAVA_21_HOME"
+          echo "JAVA_HOME=$JAVA_21_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_21_HOME/bin" >> "$GITHUB_PATH"
+          "$JAVA_21_HOME/bin/java" -version
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.24.0"
           channel: "stable"
 
+      - name: Arahkan Flutter ke JDK 21
+        run: |
+          flutter config --jdk-dir="$JAVA_HOME"
+          java -version
+
       - name: Buat proyek Flutter dan pasang main.dart
         run: |
           flutter create flutter_app
           cp repo_kalkulator/lib/main.dart flutter_app/lib/main.dart
 
-      - name: Sesuaikan versi Gradle Wrapper dan JDK 21
+      - name: Sesuaikan versi Gradle Wrapper dan properti
         working-directory: flutter_app
         run: |
-          JDK21_DIR=$(dirname "$(dirname "$(readlink -f "$(which javac)")")")
-          echo "Memakai JDK21_DIR=$JDK21_DIR"
-          echo "org.gradle.java.home=$JDK21_DIR" >> android/gradle.properties
+          echo "org.gradle.java.home=$JAVA_HOME" >> android/gradle.properties
           sed -i 's|gradle-[0-9.]*-all\.zip|gradle-8.9-all.zip|g' android/gradle/wrapper/gradle-wrapper.properties
           grep "org.gradle.java.home" android/gradle.properties
           grep "distributionUrl" android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Build APK Release
         working-directory: flutter_app
-        env:
-          JAVA_HOME: ${{ steps.setup-java.outputs.path }}
         run: flutter build apk --release
 
       - name: Upload hasil APK
