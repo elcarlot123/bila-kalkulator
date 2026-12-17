@@ -28,7 +28,10 @@ jobs:
 
       - name: Sesuaikan versi Gradle Wrapper
         working-directory: flutter_app
-        run: sed -i 's/gradle-[0-9.]*-all.zip/gradle-8.7-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+        run: |
+          grep "distributionUrl" android/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's|gradle-[0-9.]*-all\.zip|gradle-8.9-all.zip|g' android/gradle/wrapper/gradle-wrapper.properties
+          grep "distributionUrl" android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Build APK Release
         working-directory: flutter_app
