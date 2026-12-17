@@ -56,38 +56,55 @@ jobs:
         working-directory: flutter_app
         run: |
           sed -i 's/android:label="[^"]*"/android:label="Kalkulator Dede"/g' android/app/src/main/AndroidManifest.xml
-          python3 -c '
-          from pathlib import Path
-          import re, shutil
 
-          p = Path("pubspec.yaml")
-          text = p.read_text()
-          asset_lines = []
-          for asset_name in ["assets/bg_tema.jpg", "assets/logo.png"]:
-              if Path(asset_name).exists():
-                  asset_lines.append(f"    - {asset_name}")
-          if asset_lines and "\n  assets:\n" not in text:
-              assets_block = "  assets:\n" + "\n".join(asset_lines)
-              text = text.replace(
-                  "flutter:\n  uses-material-design: true",
-                  f"flutter:\n  uses-material-design: true\n{assets_block}",
-                  1
-              )
-          p.write_text(text)
+          cat << 'PYEOF' > configure_app.py
+          from pathlib import Path
+          import shutil
+          import xml.etree.ElementTree as ET
+
+          pubspec_path = Path("pubspec.yaml")
+          pub_text = pubspec_path.read_text(encoding="utf-8")
+
+          asset_entries = []
+          for rel_asset in ["assets/bg_tema.jpg", "assets/logo.png"]:
+              if Path(rel_asset).exists():
+                  asset_entries.append(f"    - {rel_asset}")
+
+          if asset_entries and "\n  assets:\n" not in pub_text:
+              assets_section = "  assets:\n" + "\n".join(asset_entries)
+              target = "flutter:\n  uses-material-design: true"
+              if target in pub_text:
+                  pub_text = pub_text.replace(target, f"{target}\n{assets_section}", 1)
+              else:
+                  pub_text = pub_text + f"\n\nflutter:\n{assets_section}\n"
+              pubspec_path.write_text(pub_text, encoding="utf-8")
 
           logo_src = Path("assets/logo.png")
           if logo_src.exists():
-              for mipmap_dir in Path("android/app/src/main/res").glob("mipmap-*"):
-                  for old_file in mipmap_dir.iterdir():
-                      if old_file.is_file():
-                          old_file.unlink()
+              for mipmap_dir in sorted(Path("android/app/src/main/res").glob("mipmap-*")):
+                  for item in mipmap_dir.iterdir():
+                      if item.is_file():
+                          item.unlink()
                   shutil.copyfile(logo_src, mipmap_dir / "ic_launcher.png")
-              manifest = Path("android/app/src/main/AndroidManifest.xml")
-              m_text = manifest.read_text()
-              m_text = re.sub(r"android:icon=\"[^\"]*\"", "android:icon=\"@mipmap/ic_launcher\"", m_text)
-              m_text = re.sub(r"\s*android:roundIcon=\"[^\"]*\"", "", m_text)
-              manifest.write_text(m_text)
-          '
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest_path.exists():
+              android_ns = "http://schemas.android.com/apk/res/android"
+              ET.register_namespace("android", android_ns)
+              tree = ET.parse(manifest_path)
+              root = tree.getroot()
+              app_elem = root.find("application")
+              if app_elem is not None:
+                  app_elem.set(f"{{{android_ns}}}label", "Kalkulator Dede")
+                  app_elem.set(f"{{{android_ns}}}icon", "@mipmap/ic_launcher")
+                  round_attr = f"{{{android_ns}}}roundIcon"
+                  if round_attr in app_elem.attrib:
+                      del app_elem.attrib[round_attr]
+              tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+          PYEOF
+
+          python3 configure_app.py
+          rm -f configure_app.py
           grep -A 6 "  assets:" pubspec.yaml
           ls -la android/app/src/main/res/mipmap-*
 
