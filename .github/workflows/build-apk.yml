@@ -47,7 +47,7 @@ jobs:
 
       - name: Buat proyek Flutter dan pasang kode serta asset
         run: |
-          flutter create flutter_app
+          flutter create --org com.elcarlot123 --project-name bila_kalkulator flutter_app
           cp repo_kalkulator/lib/main.dart flutter_app/lib/main.dart
           mkdir -p flutter_app/assets
           cp -r repo_kalkulator/assets/* flutter_app/assets/ 2>/dev/null || true
