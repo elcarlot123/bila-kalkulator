@@ -52,20 +52,44 @@ jobs:
           mkdir -p flutter_app/assets
           cp -r repo_kalkulator/assets/* flutter_app/assets/ 2>/dev/null || true
 
-      - name: Atur nama aplikasi dan pubspec assets
+      - name: Atur nama aplikasi, logo.png, dan pubspec assets
         working-directory: flutter_app
         run: |
           sed -i 's/android:label="[^"]*"/android:label="Kalkulator Dede"/g' android/app/src/main/AndroidManifest.xml
-          grep 'android:label=' android/app/src/main/AndroidManifest.xml
           python3 -c '
           from pathlib import Path
+          import re, shutil
+
           p = Path("pubspec.yaml")
           text = p.read_text()
-          if "  assets:" not in text:
-              text = text.replace("flutter:\n  uses-material-design: true", "flutter:\n  uses-material-design: true\n  assets:\n    - assets/bg_tema.jpg")
+          asset_lines = []
+          for asset_name in ["assets/bg_tema.jpg", "assets/logo.png"]:
+              if Path(asset_name).exists():
+                  asset_lines.append(f"    - {asset_name}")
+          if asset_lines and "\n  assets:\n" not in text:
+              assets_block = "  assets:\n" + "\n".join(asset_lines)
+              text = text.replace(
+                  "flutter:\n  uses-material-design: true",
+                  f"flutter:\n  uses-material-design: true\n{assets_block}",
+                  1
+              )
           p.write_text(text)
+
+          logo_src = Path("assets/logo.png")
+          if logo_src.exists():
+              for mipmap_dir in Path("android/app/src/main/res").glob("mipmap-*"):
+                  for old_file in mipmap_dir.iterdir():
+                      if old_file.is_file():
+                          old_file.unlink()
+                  shutil.copyfile(logo_src, mipmap_dir / "ic_launcher.png")
+              manifest = Path("android/app/src/main/AndroidManifest.xml")
+              m_text = manifest.read_text()
+              m_text = re.sub(r"android:icon=\"[^\"]*\"", "android:icon=\"@mipmap/ic_launcher\"", m_text)
+              m_text = re.sub(r"\s*android:roundIcon=\"[^\"]*\"", "", m_text)
+              manifest.write_text(m_text)
           '
-          grep -A 4 "assets:" pubspec.yaml
+          grep -A 6 "  assets:" pubspec.yaml
+          ls -la android/app/src/main/res/mipmap-*
 
       - name: Sesuaikan versi Gradle Wrapper dan properti
         working-directory: flutter_app
