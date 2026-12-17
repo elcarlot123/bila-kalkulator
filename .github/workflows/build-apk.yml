@@ -1,0 +1,37 @@
+name: Build APK Kalkulator
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout kode kalkulator
+        uses: actions/checkout@v4
+        with:
+          path: repo_kalkulator
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.0"
+          channel: "stable"
+
+      - name: Buat proyek Flutter dan pasang main.dart
+        run: |
+          flutter create flutter_app
+          cp repo_kalkulator/lib/main.dart flutter_app/lib/main.dart
+
+      - name: Build APK Release
+        working-directory: flutter_app
+        run: flutter build apk --release
+
+      - name: Upload hasil APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kalkulator-apk-release
+          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
