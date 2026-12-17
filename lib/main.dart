@@ -11,108 +11,103 @@ class KalkulatorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Kalkulator APK',
-      home: const HalamanKalkulator(),
+      title: 'Kalkulator Dede',
+      theme: ThemeData(useMaterial3: true),
+      home: const KalkulatorPage(),
     );
   }
 }
 
-class HalamanKalkulator extends StatefulWidget {
-  const HalamanKalkulator({super.key});
+class KalkulatorPage extends StatefulWidget {
+  const KalkulatorPage({super.key});
 
   @override
-  State<HalamanKalkulator> createState() => _HalamanKalkulatorState();
+  State<KalkulatorPage> createState() => _KalkulatorPageState();
 }
 
-class _HalamanKalkulatorState extends State<HalamanKalkulator> {
-  String tampilan = '0';
-  double? angkaPertama;
-  String? operatorDipilih;
+class _KalkulatorPageState extends State<KalkulatorPage> {
+  String _output = '0';
+  String _current = '';
+  double? _num1;
+  String? _op;
 
-  String formatHasil(double nilai) {
-    if (nilai % 1 == 0) {
-      return nilai.toInt().toString();
-    }
-    return nilai.toString();
-  }
-
-  void tekanAngka(String angka) {
+  void _onPressed(String label) {
     setState(() {
-      if (tampilan == '0' || tampilan == 'Error') {
-        tampilan = angka;
-      } else {
-        tampilan += angka;
-      }
-    });
-  }
-
-  void hapusSatuDigit() {
-    setState(() {
-      if (tampilan == 'Error' || tampilan.length <= 1) {
-        tampilan = '0';
-      } else {
-        tampilan = tampilan.substring(0, tampilan.length - 1);
-      }
-    });
-  }
-
-  void pilihOperator(String op) {
-    setState(() {
-      if (tampilan != 'Error') {
-        angkaPertama = double.tryParse(tampilan);
-        operatorDipilih = op;
-        tampilan = '0';
-      }
-    });
-  }
-
-  void hitungHasil() {
-    final angkaKedua = double.tryParse(tampilan);
-    if (angkaPertama == null || operatorDipilih == null || angkaKedua == null) {
-      return;
-    }
-
-    double hasil = 0;
-    if (operatorDipilih == '+') {
-      hasil = angkaPertama! + angkaKedua;
-    } else if (operatorDipilih == '-') {
-      hasil = angkaPertama! - angkaKedua;
-    } else if (operatorDipilih == '×') {
-      hasil = angkaPertama! * angkaKedua;
-    } else if (operatorDipilih == '÷') {
-      if (angkaKedua == 0) {
-        setState(() {
-          tampilan = 'Error';
-          angkaPertama = null;
-          operatorDipilih = null;
-        });
+      if (label == 'C') {
+        _output = '0';
+        _current = '';
+        _num1 = null;
+        _op = null;
         return;
       }
-      hasil = angkaPertama! / angkaKedua;
-    }
 
-    setState(() {
-      tampilan = formatHasil(hasil);
-      angkaPertama = null;
-      operatorDipilih = null;
+      if (label == '⌫') {
+        if (_current.isNotEmpty) {
+          _current = _current.substring(0, _current.length - 1);
+          _output = _current.isEmpty ? '0' : _current;
+        }
+        return;
+      }
+
+      if (['+', '-', '×', '÷'].contains(label)) {
+        final val = double.tryParse(_current.isEmpty ? _output : _current);
+        if (val != null) {
+          _num1 = val;
+          _op = label;
+          _current = '';
+        }
+        return;
+      }
+
+      if (label == '=') {
+        final val2 = double.tryParse(_current.isEmpty ? _output : _current);
+        if (_num1 != null && _op != null && val2 != null) {
+          double res = 0;
+          if (_op == '+') res = _num1! + val2;
+          if (_op == '-') res = _num1! - val2;
+          if (_op == '×') res = _num1! * val2;
+          if (_op == '÷') res = val2 == 0 ? double.nan : _num1! / val2;
+
+          _output = res.isNaN
+              ? 'Error'
+              : (res == res.roundToDouble() ? res.toInt().toString() : res.toString());
+          _current = _output == 'Error' ? '' : _output;
+          _num1 = null;
+          _op = null;
+        }
+        return;
+      }
+
+      if (_output == 'Error') {
+        _current = '';
+      }
+      _current += label;
+      _output = _current;
     });
   }
 
-  void hapusSemua() {
-    setState(() {
-      tampilan = '0';
-      angkaPertama = null;
-      operatorDipilih = null;
-    });
-  }
-
-  Widget tombol(String label, VoidCallback aksi) {
+  Widget _buildButton(String label, {int flex = 1}) {
     return Expanded(
+      flex: flex,
       child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: ElevatedButton(
-          onPressed: aksi,
-          child: Text(label, style: const TextStyle(fontSize: 20)),
+        padding: const EdgeInsets.all(5),
+        child: SizedBox(
+          height: 58,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white.withOpacity(0.85),
+              foregroundColor: Colors.black87,
+              elevation: 1,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+            onPressed: () => _onPressed(label),
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
+            ),
+          ),
         ),
       ),
     );
@@ -121,44 +116,59 @@ class _HalamanKalkulatorState extends State<HalamanKalkulator> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kalkulator APK')),
-      body: Column(
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          Container(
-            alignment: Alignment.centerRight,
-            padding: const EdgeInsets.all(20),
-            child: Text(tampilan, style: const TextStyle(fontSize: 36)),
+          Image.asset(
+            'assets/bg_tema.jpg',
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFF7F2FA), Color(0xFFEDE7F6)],
+                  ),
+                ),
+              );
+            },
           ),
-          Row(children: [
-            tombol('7', () => tekanAngka('7')),
-            tombol('8', () => tekanAngka('8')),
-            tombol('9', () => tekanAngka('9')),
-            tombol('÷', () => pilihOperator('÷')),
-          ]),
-          Row(children: [
-            tombol('4', () => tekanAngka('4')),
-            tombol('5', () => tekanAngka('5')),
-            tombol('6', () => tekanAngka('6')),
-            tombol('×', () => pilihOperator('×')),
-          ]),
-          Row(children: [
-            tombol('1', () => tekanAngka('1')),
-            tombol('2', () => tekanAngka('2')),
-            tombol('3', () => tekanAngka('3')),
-            tombol('-', () => pilihOperator('-')),
-          ]),
-          Row(children: [
-            tombol('C', hapusSemua),
-            tombol('⌫', hapusSatuDigit),
-            tombol('0', () => tekanAngka('0')),
-            tombol('+', () => pilihOperator('+')),
-          ]),
-          Row(children: [
-            tombol('=', hitungHasil),
-          ]),
+          Container(color: Colors.white.withOpacity(0.35)),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Kalkulator Dede',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500),
+                  ),
+                  const Spacer(),
+                  Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                    child: Text(
+                      _output,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w400),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [_buildButton('7'), _buildButton('8'), _buildButton('9'), _buildButton('÷')]),
+                  Row(children: [_buildButton('4'), _buildButton('5'), _buildButton('6'), _buildButton('×')]),
+                  Row(children: [_buildButton('1'), _buildButton('2'), _buildButton('3'), _buildButton('-')]),
+                  Row(children: [_buildButton('C'), _buildButton('⌫'), _buildButton('0'), _buildButton('+')]),
+                  Row(children: [_buildButton('=')]),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 }
-

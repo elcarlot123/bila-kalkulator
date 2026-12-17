@@ -45,18 +45,33 @@ jobs:
           flutter config --jdk-dir="$JAVA_HOME"
           java -version
 
-      - name: Buat proyek Flutter dan pasang main.dart
+      - name: Buat proyek Flutter dan pasang kode serta asset
         run: |
           flutter create flutter_app
           cp repo_kalkulator/lib/main.dart flutter_app/lib/main.dart
+          mkdir -p flutter_app/assets
+          cp -r repo_kalkulator/assets/* flutter_app/assets/ 2>/dev/null || true
+
+      - name: Atur nama aplikasi dan pubspec assets
+        working-directory: flutter_app
+        run: |
+          sed -i 's/android:label="[^"]*"/android:label="Kalkulator Dede"/g' android/app/src/main/AndroidManifest.xml
+          grep 'android:label=' android/app/src/main/AndroidManifest.xml
+          python3 -c '
+          from pathlib import Path
+          p = Path("pubspec.yaml")
+          text = p.read_text()
+          if "  assets:" not in text:
+              text = text.replace("flutter:\n  uses-material-design: true", "flutter:\n  uses-material-design: true\n  assets:\n    - assets/bg_tema.jpg")
+          p.write_text(text)
+          '
+          grep -A 4 "assets:" pubspec.yaml
 
       - name: Sesuaikan versi Gradle Wrapper dan properti
         working-directory: flutter_app
         run: |
           echo "org.gradle.java.home=$JAVA_HOME" >> android/gradle.properties
           sed -i 's|gradle-[0-9.]*-all\.zip|gradle-8.9-all.zip|g' android/gradle/wrapper/gradle-wrapper.properties
-          grep "org.gradle.java.home" android/gradle.properties
-          grep "distributionUrl" android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Build APK Release
         working-directory: flutter_app
