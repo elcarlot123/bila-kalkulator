@@ -8,7 +8,7 @@ class KalkulatorDedeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Mput kalkulator',
+      title: 'Bila Kalkulator',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -603,7 +603,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                       IconButton(
                         onPressed: () => ScaffoldMessenger.of(context)
                             .showSnackBar(const SnackBar(
-                                content: Text('Mput kalkulator'),
+                                content: Text('Bila Kalkulator'),
                                 duration: Duration(seconds: 1))),
                         icon: const Icon(Icons.add, color: Color(0xFF374151)),
                       ),
@@ -1050,7 +1050,7 @@ class _KursPageState extends State<KursPage> {
                 ),
                 const Spacer(),
                 const Text(
-                  'Sumber data: Mput kalkulator (Kurs Referensi)',
+                  'Sumber data: Bila Kalkulator (Kurs Referensi)',
                   style: TextStyle(fontSize: 11, color: Color(0xFF9CA3AF)),
                 ),
                 const SizedBox(height: 12),

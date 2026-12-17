@@ -55,7 +55,7 @@ jobs:
       - name: Atur nama aplikasi, logo.png, dan pubspec assets
         working-directory: flutter_app
         run: |
-          sed -i 's/android:label="[^"]*"/android:label="Mput kalkulator"/g' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="Bila Kalkulator"/g' android/app/src/main/AndroidManifest.xml
 
           cat << 'PYEOF' > configure_app.py
           from pathlib import Path
@@ -103,7 +103,7 @@ jobs:
               root = tree.getroot()
               app_elem = root.find("application")
               if app_elem is not None:
-                  app_elem.set(f"{{{android_ns}}}label", "Mput kalkulator")
+                  app_elem.set(f"{{{android_ns}}}label", "Bila Kalkulator")
                   app_elem.set(f"{{{android_ns}}}icon", "@mipmap/ic_launcher")
                   round_attr = f"{{{android_ns}}}roundIcon"
                   if round_attr in app_elem.attrib:
