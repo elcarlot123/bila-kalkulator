@@ -23,11 +23,6 @@ jobs:
           java-version: "21"
           java-package: "jdk"
 
-      - name: Set JAVA_HOME ke Java 21
-        run: |
-          echo "JAVA_HOME=${{ steps.setup-java.outputs.path }}" >> "$GITHUB_ENV"
-          java -version
-
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -39,11 +34,14 @@ jobs:
           flutter create flutter_app
           cp repo_kalkulator/lib/main.dart flutter_app/lib/main.dart
 
-      - name: Sesuaikan versi Gradle Wrapper
+      - name: Sesuaikan versi Gradle Wrapper dan JDK 21
         working-directory: flutter_app
         run: |
-          grep "distributionUrl" android/gradle/wrapper/gradle-wrapper.properties
+          JDK21_DIR=$(dirname "$(dirname "$(readlink -f "$(which javac)")")")
+          echo "Memakai JDK21_DIR=$JDK21_DIR"
+          echo "org.gradle.java.home=$JDK21_DIR" >> android/gradle.properties
           sed -i 's|gradle-[0-9.]*-all\.zip|gradle-8.9-all.zip|g' android/gradle/wrapper/gradle-wrapper.properties
+          grep "org.gradle.java.home" android/gradle.properties
           grep "distributionUrl" android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Build APK Release
