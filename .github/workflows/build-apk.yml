@@ -61,23 +61,31 @@ jobs:
           from pathlib import Path
           import shutil
           import xml.etree.ElementTree as ET
+          import yaml
 
           pubspec_path = Path("pubspec.yaml")
-          pub_text = pubspec_path.read_text(encoding="utf-8")
+          data = yaml.safe_load(pubspec_path.read_text(encoding="utf-8")) or {}
+          flutter_cfg = data.get("flutter")
+          if not isinstance(flutter_cfg, dict):
+              flutter_cfg = {}
+          flutter_cfg["uses-material-design"] = True
 
-          asset_entries = []
+          existing_assets = flutter_cfg.get("assets")
+          if not isinstance(existing_assets, list):
+              existing_assets = []
+
           for rel_asset in ["assets/bg_tema.jpg", "assets/logo.png"]:
-              if Path(rel_asset).exists():
-                  asset_entries.append(f"    - {rel_asset}")
+              if Path(rel_asset).exists() and rel_asset not in existing_assets:
+                  existing_assets.append(rel_asset)
 
-          if asset_entries and "\n  assets:\n" not in pub_text:
-              assets_section = "  assets:\n" + "\n".join(asset_entries)
-              target = "flutter:\n  uses-material-design: true"
-              if target in pub_text:
-                  pub_text = pub_text.replace(target, f"{target}\n{assets_section}", 1)
-              else:
-                  pub_text = pub_text + f"\n\nflutter:\n{assets_section}\n"
-              pubspec_path.write_text(pub_text, encoding="utf-8")
+          if existing_assets:
+              flutter_cfg["assets"] = existing_assets
+
+          data["flutter"] = flutter_cfg
+          pubspec_path.write_text(
+              yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
+              encoding="utf-8"
+          )
 
           logo_src = Path("assets/logo.png")
           if logo_src.exists():
@@ -105,7 +113,7 @@ jobs:
 
           python3 configure_app.py
           rm -f configure_app.py
-          grep -A 6 "  assets:" pubspec.yaml
+          grep -A 8 "assets:" pubspec.yaml || true
           ls -la android/app/src/main/res/mipmap-*
 
       - name: Sesuaikan versi Gradle Wrapper dan properti
