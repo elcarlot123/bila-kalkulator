@@ -26,6 +26,10 @@ jobs:
           flutter create flutter_app
           cp repo_kalkulator/lib/main.dart flutter_app/lib/main.dart
 
+      - name: Sesuaikan versi Gradle Wrapper
+        working-directory: flutter_app
+        run: sed -i 's/gradle-[0-9.]*-all.zip/gradle-8.7-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+
       - name: Build APK Release
         working-directory: flutter_app
         run: flutter build apk --release
